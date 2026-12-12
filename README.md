@@ -34,7 +34,7 @@ The initial application version was `v1.0`. An attempted `v2.0` deployment faile
 
 I uploaded the repaired application ZIP to a private S3 bucket and deployed `cloudformation/template.yaml` through AWS CloudFormation. The template defines an Elastic Beanstalk application, application version, and environment. Elastic Beanstalk provisions the supporting load balancer, Auto Scaling group, EC2 instances, and security groups.
 
-The CloudFormation deployment and application verification were reported successful. The template contains lab-specific network and IAM settings; these must be adapted before reusing it in another AWS account.
+The CloudFormation stack was successfully created, the Elastic Beanstalk environment returned a healthy status, and the web application was successfully accessed. The template contains lab-specific network and IAM settings; these must be adapted before reusing it in another AWS account.
 
 ## Repository Structure
 
