@@ -1,0 +1,135 @@
+
+AWSTemplateFormatVersion: '2010-09-09'
+
+Description: >
+  CISN 73A Final Project - Infrastructure as Code
+  using AWS CloudFormation and Elastic Beanstalk.
+  Developed by Chenmengyi Huang.
+
+Parameters:
+
+  ApplicationBucket:
+    Type: String
+    Description: S3 bucket containing the application ZIP
+
+  ApplicationKey:
+    Type: String
+    Default: final-web-app-v2-fixed.zip
+    Description: S3 object key for the application ZIP
+
+  PlatformStack:
+    Type: String
+    Default: "64bit Amazon Linux 2023 v4.15.1 running Python 3.12"
+
+Resources:
+
+  WebApplication:
+    Type: AWS::ElasticBeanstalk::Application
+    Properties:
+      ApplicationName: final-cfn-app
+      Description: CloudFormation managed web application
+
+  WebApplicationVersion:
+    Type: AWS::ElasticBeanstalk::ApplicationVersion
+    Properties:
+      ApplicationName: !Ref WebApplication
+      Description: Flask web application version 2
+      SourceBundle:
+        S3Bucket: !Ref ApplicationBucket
+        S3Key: !Ref ApplicationKey
+
+  WebEnvironment:
+    Type: AWS::ElasticBeanstalk::Environment
+    Properties:
+      ApplicationName: !Ref WebApplication
+      EnvironmentName: final-cfn-env
+      SolutionStackName: !Ref PlatformStack
+      VersionLabel: !Ref WebApplicationVersion
+
+      Tier:
+        Name: WebServer
+        Type: Standard
+
+      OptionSettings:
+
+        - Namespace: aws:elasticbeanstalk:environment
+          OptionName: EnvironmentType
+          Value: LoadBalanced
+
+        - Namespace: aws:elasticbeanstalk:environment
+          OptionName: LoadBalancerType
+          Value: application
+
+        - Namespace: aws:elasticbeanstalk:environment
+          OptionName: ServiceRole
+          Value: LabRole
+
+        - Namespace: aws:autoscaling:launchconfiguration
+          OptionName: IamInstanceProfile
+          Value: LabInstanceProfile
+
+        - Namespace: aws:ec2:instances
+          OptionName: InstanceTypes
+          Value: t3.micro
+
+        - Namespace: aws:autoscaling:asg
+          OptionName: MinSize
+          Value: '2'
+
+        - Namespace: aws:autoscaling:asg
+          OptionName: MaxSize
+          Value: '2'
+
+        - Namespace: aws:ec2:vpc
+          OptionName: VPCId
+          Value: vpc-00acb79a2c9b624dc
+
+        - Namespace: aws:ec2:vpc
+          OptionName: Subnets
+          Value: subnet-0d72dcbf629328011,subnet-018b8abf7b6ecaa55
+
+        - Namespace: aws:ec2:vpc
+          OptionName: ELBSubnets
+          Value: subnet-0d72dcbf629328011,subnet-018b8abf7b6ecaa55
+
+        - Namespace: aws:ec2:vpc
+          OptionName: AssociatePublicIpAddress
+          Value: 'true'
+
+        - Namespace: aws:ec2:vpc
+          OptionName: ELBScheme
+          Value: public
+
+        - Namespace: aws:elasticbeanstalk:healthreporting:system
+          OptionName: SystemType
+          Value: enhanced
+
+        - Namespace: aws:elasticbeanstalk:command
+          OptionName: DeploymentPolicy
+          Value: Rolling
+
+        - Namespace: aws:elasticbeanstalk:command
+          OptionName: BatchSizeType
+          Value: Percentage
+
+        - Namespace: aws:elasticbeanstalk:command
+          OptionName: BatchSize
+          Value: '50'
+
+        - Namespace: aws:elasticbeanstalk:managedactions
+          OptionName: ManagedActionsEnabled
+          Value: 'false'
+
+Outputs:
+
+  ApplicationName:
+    Description: Elastic Beanstalk Application Name
+    Value: !Ref WebApplication
+
+  EnvironmentName:
+    Description: Elastic Beanstalk Environment Name
+    Value: !Ref WebEnvironment
+
+  WebsiteURL:
+    Description: URL of the deployed web application
+    Value: !Sub 'http://${WebEnvironment.EndpointURL}'
