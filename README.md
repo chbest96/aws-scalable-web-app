@@ -99,6 +99,12 @@ This project helped me understand the relationship between load balancing, insta
 
 Screenshots and configuration files should be reviewed before public publication to remove credentials, signed URLs, and unnecessary account identifiers. Live AWS endpoints may no longer be available after cleanup.
 
+## Resource Cleanup
+
+All project-specific AWS infrastructure was removed after deployment verification and evidence collection to prevent unnecessary charges. Cleanup evidence is available in the `evidence/cleanup` directory.
+
+The live application endpoints are no longer available following resource teardown.
+
 ## Author
 
 Chenmengyi Huang — CISN 73A, AWS Cloud Computing Final Project.
