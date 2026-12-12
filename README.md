@@ -24,11 +24,26 @@ All three deployments were implemented in US West (Oregon), using two Availabili
 
 I configured security groups, an EC2 launch template, an Application Load Balancer, a target group, an Auto Scaling group, and CloudWatch monitoring. EC2 user data installs the application dependencies and configures Gunicorn as a systemd service. The application was successfully accessed through the load balancer, with two healthy targets observed. Auto Scaling also replaced unhealthy instances during troubleshooting.
 
+The self-healing test demonstrated two successful automatic instance replacements, each taking approximately five minutes. The Auto Scaling group restored its desired capacity of two healthy instances across two Availability Zones.
+
+The CloudWatch alarm (`final-web-cpu-alarm`) monitors CPU utilization and detects usage above 70% for two consecutive five-minute evaluation periods. The alarm was verified to be in the OK state during normal operation.
+
 ## Part B — Elastic Beanstalk
 
 I deployed the Flask application on Python 3.12 running on Amazon Linux 2023. The environment was configured with a dedicated ALB, two instances, enhanced health reporting, and a rolling deployment policy with a 50% batch size. The scaling configuration used CPU utilization thresholds of 70% and 30%, with minimum and maximum capacity ultimately set to two instances for the deployment exercise.
 
 The initial application version was `v1.0`. An attempted `v2.0` deployment failed because Gunicorn could not import the application module. After correcting the application packaging, the repaired deployment (`v2.1`) progressed through both batches and the environment returned to OK health. The application itself displays version 2.0.
+I selected rolling deployment with a 50% batch size to allow one instance to continue serving requests while the other instance was being updated. This approach reduces the risk of downtime without requiring additional temporary EC2 instances.
+
+### Application Version History
+
+| Source Bundle | Deployment Label | Result |
+|---|---|---|
+| `final-web-app-v1.zip` | v1.0 | Successful initial deployment |
+| `final-web-app-v2.zip` | v2.0 | Failed due to a module import error |
+| `final-web-app-v2-fixed.zip` | v2.1 | Successful rolling deployment |
+
+The original failed package was retained for educational and troubleshooting purposes. The corrected package is recommended for future deployments.
 
 ## Part C — Infrastructure as Code
 
@@ -47,6 +62,7 @@ aws-scalable-web-app/
 │   ├── requirements.txt
 │   ├── Procfile
 │   ├── final-web-app-v1.zip
+│   ├── final-web-app-v2.zip
 │   └── final-web-app-v2-fixed.zip
 ├── cloudformation/
 │   └── template.yaml
@@ -55,6 +71,9 @@ aws-scalable-web-app/
 │   ├── aws-architecture-diagram.png
 │   ├── aws-architecture-diagram.svg
 │   └── final-project-report.pdf
+├── .gitignore
+├── AWS Architecture Diagram slack.png
+├── cisn73a-stack.yaml
 └── README.md
 ```
 
@@ -91,17 +110,34 @@ AWS resources may incur charges. Use an authorized account and review permission
 
 This project helped me understand the relationship between load balancing, instance health, automated recovery, deployment policies, and repeatable infrastructure provisioning.
 
+## Estimated Monthly Cost
+
+| Deployment Approach | Estimated Monthly Cost |
+|---|---:|
+| Part A — Manual Infrastructure | $48 |
+| Part B — Elastic Beanstalk | $48 |
+| Part C — CloudFormation | $48 |
+| **Total** | **$144** |
+
+These estimates assume continuous operation for 730 hours per month in the US West (Oregon) region, with two t3.micro instances, an Application Load Balancer, EBS storage, public IPv4 addresses, and light application traffic per deployment.
+
+Elastic Beanstalk and CloudFormation simplify infrastructure management without additional service fees for the standard AWS resources used in this project.
+
+These are illustrative estimates, not actual AWS Academy Learner Lab charges. A detailed cost breakdown is included in the final project report.
+
 ## Documentation
 
-- [Architecture diagram](documentation/aws-architecture-diagram.png)
-- [Final project report](documentation/final-project-report.pdf)
-- [Deployment evidence](evidence/)
+- [Architecture Diagram](documentation/aws-architecture-diagram.png)
+- [Final Project Report](documentation/final-project-report.pdf)
+- [Deployment and Cleanup Evidence](evidence/)
 
-Screenshots and configuration files should be reviewed before public publication to remove credentials, signed URLs, and unnecessary account identifiers. Live AWS endpoints may no longer be available after cleanup.
+The `evidence` directory contains AWS Console screenshots documenting infrastructure deployment, instance health, CloudWatch monitoring, automatic instance replacement, rolling deployments, CloudFormation stack verification, and resource teardown.
+
+The final project report includes a detailed comparison of the three deployment approaches, estimated infrastructure costs, troubleshooting experiences, and lessons learned.
 
 ## Resource Cleanup
 
-All project-specific AWS infrastructure was removed after deployment verification and evidence collection to prevent unnecessary charges. Cleanup evidence is available in the `evidence/cleanup` directory.
+All project-specific AWS infrastructure was removed after deployment verification and evidence collection to prevent unnecessary charges. Cleanup evidence is available in the `evidence` directory.
 
 The live application endpoints are no longer available following resource teardown.
 
